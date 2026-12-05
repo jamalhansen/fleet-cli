@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from datetime import date
 from pathlib import Path
@@ -126,6 +127,12 @@ class TestUnexpectedData:
         conn.execute("CREATE TABLE t (x)")
         conn.commit()
         conn.close()
+        # Pin the files' mtimes instead of relying on the real clock: stamped
+        # "now", the idle assertions only held while the wall clock was more
+        # than STALE_DAYS before `now`, and began failing on 2026-12-02.
+        stamp = datetime(2026, 9, 1, tzinfo=UTC).timestamp()
+        for idle in (home["sync"] / "tool" / "good.db", home["journal"] / "day.md"):
+            os.utime(idle, (stamp, stamp))
         reports = check_stores(
             home["sync"],
             home["vaults"],
